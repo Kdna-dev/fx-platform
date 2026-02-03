@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: neix_mysql
+    networks:
+      - neix-net
+    environment:
+      MYSQL_DATABASE: fx_platform
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+    - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    ports:
+      - "3306:3306"
+
+  app:
+    build: .
+    container_name: neix_app
+    networks:
+      - neix-net
+    volumes:
+      - ./backend:/var/www/html:Z
+    ports:
+      - "8080:80"
+    depends_on:
+      - db
+
+  websocket:
+    build: .
+    container_name: neix_ws
+    networks:
+      - neix-net
+    volumes:
+      - ./backend:/var/www/html:Z
+    command: php /var/www/html/ws-server.php
+    ports:
+      - "9000:9000"
+    depends_on:
+      - db
+
+networks:
+  neix-net:
+    driver: bridge
